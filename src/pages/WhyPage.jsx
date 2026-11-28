@@ -5,70 +5,22 @@ import Footer from '../components/Footer';
 import Reveal from '../components/Reveal';
 import PillSwap from '../components/PillSwap';
 import { surfaces } from '../lib/surfaces';
-import {
-  ShieldCheck,
-  Send,
-  Ban,
-  ArrowRight,
-} from 'lucide-react';
+import { useSitePage } from '../lib/useSitePage.js';
+import { ShieldCheck, Send, Ban, ArrowRight } from 'lucide-react';
 
-const DETAILED_COMPARE = [
-  {
-    feature: 'CV accuracy',
-    bots: 'Invent skills and years to pass filters.',
-    agencies: 'Junior edits. Quality swings hard.',
-    rightway: 'Only facts you confirmed from documents.',
-  },
-  {
-    feature: 'Visa gate',
-    bots: 'Blasts roles that cannot sponsor.',
-    agencies: 'Ad-hoc advice. Big retainers.',
-    rightway: 'Salary floors and sponsor checks before you send.',
-  },
-  {
-    feature: 'How mail leaves',
-    bots: 'Scraper IPs. Looks like spam.',
-    agencies: 'Agency forwards with commission markup.',
-    rightway: 'Your Google or Microsoft mailbox. Cap 15/day.',
-  },
-  {
-    feature: 'Control',
-    bots: 'Auto-applies without your say.',
-    agencies: 'Slow. Little visibility.',
-    rightway: 'You approve every draft before it goes.',
-  },
-  {
-    feature: 'Recruiter view',
-    bots: 'Read as low-effort spam.',
-    agencies: 'Fees make teams cautious.',
-    rightway: 'Direct, high-intent, visa-checked.',
-  },
-];
-
-const STEPS = [
-  {
-    n: '01',
-    title: 'Confirm your facts',
-    body: 'Upload degrees, certs, and work history. Lock each claim once.',
-  },
-  {
-    n: '02',
-    title: 'Clear the visa floor',
-    body: 'Stack, salary thresholds, and sponsorship checked before you draft.',
-  },
-  {
-    n: '03',
-    title: 'Review and approve',
-    body: 'Cover note and CV stay in your hands until you say go.',
-  },
-  {
-    n: '04',
-    title: 'Send from your inbox',
-    body: 'Replies land in your mailbox. No middleman.',
-  },
+const FEATURE_ICONS = [ShieldCheck, Send, Ban];
+const FEATURE_ICON_CLASS = [
+  'h-5 w-5 text-[var(--rw-accent)]',
+  'h-5 w-5 text-[var(--rw-accent-2)]',
+  'h-5 w-5 text-[var(--rw-accent-3)]',
 ];
 
 export default function WhyPage() {
+  const page = useSitePage('why');
+  const featureCards = page.featureCards || [];
+  const compareRows = page.compareRows || [];
+  const steps = page.steps || [];
+
   return (
     <div className="min-h-screen rw-paper-wash text-[var(--rw-ink)] selection:bg-[var(--rw-accent-4)] selection:text-white flex flex-col justify-between">
       <div>
@@ -77,51 +29,49 @@ export default function WhyPage() {
         <div className="rw-page-hero">
           <div className="mx-auto max-w-3xl px-4 sm:px-8 text-center space-y-4">
             <p className="text-[11px] font-semibold uppercase tracking-[0.22em] text-[var(--rw-muted)]">
-              Why RightWay
+              {page.eyebrow}
             </p>
             <h1 className="font-display text-3xl sm:text-5xl font-bold tracking-tight text-[var(--rw-ink)] leading-[1.05]">
-              Proof beats polish.
+              {page.title}
             </h1>
-            <p className="text-sm sm:text-base text-[var(--rw-muted)] leading-relaxed max-w-xl mx-auto">
-              Fake claims get blacklisted. Volume burns trust. Here: confirmed facts, visa checks, you press send.
+            <p className="text-sm sm:text-base text-[var(--rw-muted)] leading-relaxed max-w-xl mx-auto whitespace-pre-wrap">
+              {page.subtitle}
             </p>
           </div>
         </div>
 
         <main className="relative z-10 mx-auto max-w-5xl px-4 sm:px-8 pt-8 sm:pt-10 pb-16 sm:pb-24 space-y-16 sm:space-y-20">
-          <Reveal>
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-4 md:gap-5">
-              <div className="rounded-2xl border border-[var(--rw-line)] rw-surface p-6 space-y-3">
-                <ShieldCheck className="h-5 w-5 text-[var(--rw-accent)]" />
-                <h3 className="font-display text-lg font-semibold text-[var(--rw-ink)]">No invented claims</h3>
-                <p className="text-sm text-[var(--rw-muted)] leading-relaxed">
-                  Diploma, skill, or date missing? It stays off the CV until you confirm it.
-                </p>
+          {featureCards.length ? (
+            <Reveal>
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-4 md:gap-5">
+                {featureCards.map((card, i) => {
+                  const Icon = FEATURE_ICONS[i % FEATURE_ICONS.length];
+                  return (
+                    <div
+                      key={`${card.title}-${i}`}
+                      className="rounded-2xl border border-[var(--rw-line)] rw-surface p-6 space-y-3"
+                    >
+                      <Icon className={FEATURE_ICON_CLASS[i % FEATURE_ICON_CLASS.length]} />
+                      <h3 className="font-display text-lg font-semibold text-[var(--rw-ink)]">
+                        {card.title}
+                      </h3>
+                      <p className="text-sm text-[var(--rw-muted)] leading-relaxed whitespace-pre-wrap">
+                        {card.body}
+                      </p>
+                    </div>
+                  );
+                })}
               </div>
-              <div className="rounded-2xl border border-[var(--rw-line)] rw-surface p-6 space-y-3">
-                <Send className="h-5 w-5 text-[var(--rw-accent-2)]" />
-                <h3 className="font-display text-lg font-semibold text-[var(--rw-ink)]">You press send</h3>
-                <p className="text-sm text-[var(--rw-muted)] leading-relaxed">
-                  Mail leaves Gmail or Outlook from your account. Cap: 15 tailored sends a day.
-                </p>
-              </div>
-              <div className="rounded-2xl border border-[var(--rw-line)] rw-surface p-6 space-y-3">
-                <Ban className="h-5 w-5 text-[var(--rw-accent-3)]" />
-                <h3 className="font-display text-lg font-semibold text-[var(--rw-ink)]">Visa gate first</h3>
-                <p className="text-sm text-[var(--rw-muted)] leading-relaxed">
-                  Germany Blue Card floors (€50,700 general / €45,934 shortage, 2026) and sponsor checks before you spend a send.
-                </p>
-              </div>
-            </div>
-          </Reveal>
+            </Reveal>
+          ) : null}
 
           <section className="space-y-6">
             <Reveal>
               <h2 className="font-display text-2xl sm:text-3xl font-bold text-[var(--rw-ink)] text-center">
-                Side by side
+                {page.compareHeading}
               </h2>
-              <p className="mt-2 text-sm text-[var(--rw-muted)] text-center max-w-lg mx-auto">
-                Auto-apply bots vs agencies vs RightWay.
+              <p className="mt-2 text-sm text-[var(--rw-muted)] text-center max-w-lg mx-auto whitespace-pre-wrap">
+                {page.compareSubtitle}
               </p>
             </Reveal>
 
@@ -137,12 +87,20 @@ export default function WhyPage() {
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-[var(--rw-line)]">
-                    {DETAILED_COMPARE.map((row) => (
-                      <tr key={row.feature}>
-                        <td className="py-4 px-4 sm:px-5 font-semibold text-[var(--rw-ink)] align-top">{row.feature}</td>
-                        <td className="py-4 px-3 text-[var(--rw-muted)] align-top leading-relaxed">{row.bots}</td>
-                        <td className="py-4 px-3 text-[var(--rw-muted)] align-top leading-relaxed">{row.agencies}</td>
-                        <td className="py-4 pl-3 pr-4 sm:pr-5 text-[var(--rw-ink)] font-medium align-top leading-relaxed">{row.rightway}</td>
+                    {compareRows.map((row) => (
+                      <tr key={row.criterion}>
+                        <td className="py-4 px-4 sm:px-5 font-semibold text-[var(--rw-ink)] align-top">
+                          {row.criterion}
+                        </td>
+                        <td className="py-4 px-3 text-[var(--rw-muted)] align-top leading-relaxed">
+                          {row.bots}
+                        </td>
+                        <td className="py-4 px-3 text-[var(--rw-muted)] align-top leading-relaxed">
+                          {row.agencies}
+                        </td>
+                        <td className="py-4 pl-3 pr-4 sm:pr-5 text-[var(--rw-ink)] font-medium align-top leading-relaxed">
+                          {row.rightway}
+                        </td>
                       </tr>
                     ))}
                   </tbody>
@@ -153,23 +111,26 @@ export default function WhyPage() {
 
           <section className="rw-band-ink rounded-2xl px-5 sm:px-10 py-12 sm:py-16 space-y-10">
             <div className="text-center max-w-xl mx-auto space-y-2">
-              <h3 className="font-display text-2xl sm:text-3xl font-semibold text-white">Four steps</h3>
-              <p className="text-sm text-white/55">
-                From first upload to a contract — you stay in control.
-              </p>
+              <h3 className="font-display text-2xl sm:text-3xl font-semibold text-white">
+                {page.stepsHeading}
+              </h3>
+              <p className="text-sm text-white/55 whitespace-pre-wrap">{page.stepsSubtitle}</p>
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-5">
-              {STEPS.map((s) => (
-                <div
-                  key={s.n}
-                  className="rounded-2xl border border-white/15 bg-white/5 p-5 space-y-2"
-                >
-                  <p className="font-display text-3xl text-white/25 tabular-nums">{s.n}</p>
-                  <h4 className="font-semibold text-white text-sm">{s.title}</h4>
-                  <p className="text-xs text-white/55 leading-relaxed">{s.body}</p>
-                </div>
-              ))}
+              {steps.map((s, i) => {
+                const n = String(i + 1).padStart(2, '0');
+                return (
+                  <div
+                    key={`${s.title}-${i}`}
+                    className="rounded-2xl border border-white/15 bg-white/5 p-5 space-y-2"
+                  >
+                    <p className="font-display text-3xl text-white/25 tabular-nums">{n}</p>
+                    <h4 className="font-semibold text-white text-sm">{s.title}</h4>
+                    <p className="text-xs text-white/55 leading-relaxed whitespace-pre-wrap">{s.body}</p>
+                  </div>
+                );
+              })}
             </div>
 
             <PillSwap
