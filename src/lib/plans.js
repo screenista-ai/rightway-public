@@ -35,8 +35,12 @@ export function planToTier(plan, { billingCycle = 'monthly', audience = 'CANDIDA
       isEnquiry = true;
       ctaHref = '#';
     } else ctaText = 'Open Recruiter Account';
-  } else if (code === 'PRO') ctaText = 'Start 7-Day Free Trial';
+  } else if (code === 'FREE') ctaText = 'Create free account';
+  else if (code === 'PRO') ctaText = 'Start 7-Day Free Trial';
+  else if (code === 'MAX') ctaText = 'Upgrade to Max';
   else if (code === 'ELITE') ctaText = 'Upgrade to Elite';
+
+  const labels = Array.isArray(plan.featureLabels) ? plan.featureLabels.filter(Boolean) : [];
 
   return {
     id: plan.id || `${audience}-${code}`,
@@ -47,8 +51,8 @@ export function planToTier(plan, { billingCycle = 'monthly', audience = 'CANDIDA
     price: free
       ? '€0'
       : formatEuro(billingCycle === 'yearly' ? plan.priceYearly : plan.priceMonthly),
-    period: free ? '/ forever' : '/ month',
-    features: plan.featureLabels || [],
+    period: free ? '/ forever' : billingCycle === 'yearly' ? '/ month, billed yearly' : '/ month',
+    features: labels,
     ctaText,
     ctaHref,
     isEnquiry,
