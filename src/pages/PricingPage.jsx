@@ -137,7 +137,19 @@ export default function PricingPage() {
 
   const audienceKey = audience === 'recruiter' ? 'RECRUITER' : 'CANDIDATE';
   const currentTiers = useMemo(() => {
-    const source = catalog[audienceKey]?.length ? catalog[audienceKey] : FALLBACK[audienceKey];
+    const raw = catalog[audienceKey]?.length ? catalog[audienceKey] : FALLBACK[audienceKey];
+    // Candidate storefront: FREE/PRO/MAX only (hide Sandbox Pro Task 4 / SC_T4_*).
+    const source = raw.filter((p) => {
+      const code = String(p.code || '').toUpperCase();
+      const name = String(p.name || '');
+      const category = String(p.category || '');
+      if (audienceKey === 'CANDIDATE') {
+        if (!['FREE', 'PRO', 'MAX'].includes(code)) return false;
+        if (/sandbox/i.test(name) || /task\s*\d+/i.test(name)) return false;
+        if (/^SC_T/i.test(code) || /^SC_T4_/i.test(category)) return false;
+      }
+      return true;
+    });
     return source.map((p) => planToTier(p, { billingCycle, audience: audienceKey }));
   }, [catalog, audienceKey, billingCycle]);
 
