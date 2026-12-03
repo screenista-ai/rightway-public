@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { X, CheckCircle2, Loader2, User, Briefcase, Building, Mail, ArrowRight } from 'lucide-react';
-import { API_URL, toUserFriendlyMessage } from '../lib/api';
+import { api } from '../lib/api';
 import PhoneCountryInput from './PhoneCountryInput';
 
 const fieldCls =
@@ -106,21 +106,10 @@ export default function EnquiryModal({ isOpen, onClose, initialRole = 'CANDIDATE
         message: message.trim(),
       };
 
-      const response = await fetch(`${API_URL}/public/enquiries`, {
+      const data = await api('/public/enquiries', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(payload),
       });
-
-      const data = await response.json().catch(() => ({}));
-
-      if (!response.ok) {
-        if (response.status === 429 && data.message) {
-          throw new Error(data.message);
-        }
-        throw new Error(data.message || toUserFriendlyMessage(data, response.status));
-      }
-
       setSubmittedId(data.enquiryId || 'ENQ-RECORDED');
     } catch (err) {
       setError(err.message || 'Send failed. Try again.');

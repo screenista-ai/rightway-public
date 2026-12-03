@@ -89,7 +89,7 @@ VITE_ADMIN_URL=https://admin.rightway.ai
 │   │   ├── Logo.jsx                       # RightWay brand mark
 │   │   └── PillSwap.jsx                   # Role pill toggle
 │   ├── lib/
-│   │   ├── api.js                         # API fetch helper
+│   │   ├── api.js                         # Axios helper for Express API
 │   │   └── surfaces.js                    # Outbound surface URL router
 │   ├── pages/
 │   │   ├── auth/

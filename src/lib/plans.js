@@ -1,14 +1,9 @@
-import { API_URL } from './api.js';
+import { api } from './api.js';
 import { surfaces } from './surfaces.js';
 
 export async function fetchPublicPlans(audience) {
   const key = String(audience || '').toUpperCase();
-  const res = await fetch(`${API_URL}/public/plans?audience=${key}`);
-  if (!res.ok) {
-    const body = await res.json().catch(() => ({}));
-    throw new Error(body.message || 'Failed to load plans');
-  }
-  const data = await res.json();
+  const data = await api(`/public/plans?audience=${key}`);
   return Array.isArray(data.items) ? data.items : [];
 }
 

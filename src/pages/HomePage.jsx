@@ -8,7 +8,7 @@ import CareerJourneyScrollytelling from '../components/CareerJourneyScrollytelli
 import Marquee from '../components/Marquee';
 import Reveal from '../components/Reveal';
 import { surfaces } from '../lib/surfaces';
-import { API_URL } from '../lib/api';
+import { api } from '../lib/api';
 import {
   BLUE_CARD_DE_GENERAL_EUR,
   BLUE_CARD_DE_SHORTAGE_EUR,
@@ -238,11 +238,7 @@ function LiveJobsStrip() {
     let cancelled = false;
     setLoading(true);
     setError('');
-    fetch(`${API_URL}/jobs/europe?page=1&limit=40&stats=1`)
-      .then((res) => {
-        if (!res.ok) throw new Error(`HTTP ${res.status}`);
-        return res.json();
-      })
+    api('/jobs/europe?page=1&limit=40&stats=1')
       .then((json) => {
         if (!cancelled) {
           const raw = Array.isArray(json.items) ? json.items : [];
@@ -381,11 +377,7 @@ export default function HomePage() {
 
   useEffect(() => {
     let cancelled = false;
-    fetch(`${API_URL}/jobs/europe?page=1&limit=1&stats=1`)
-      .then((res) => {
-        if (!res.ok) throw new Error(`HTTP ${res.status}`);
-        return res.json();
-      })
+    api('/jobs/europe?page=1&limit=1&stats=1')
       .then((json) => {
         if (cancelled) return;
         if (json.byCountry && typeof json.byCountry === 'object') {
