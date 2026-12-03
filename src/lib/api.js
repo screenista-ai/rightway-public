@@ -1,8 +1,17 @@
+import axios from 'axios';
+
 /** Trailing slash → `//jobs/...` → nginx 404. Strip before join. */
 export const API_URL = String(
   (typeof import.meta !== 'undefined' && import.meta.env && import.meta.env.VITE_API_URL) ||
     'http://localhost:3004',
 ).replace(/\/+$/, '');
+
+/** Axios client for Express API. Same cookie + Bearer contract as former fetch helper. */
+export const http = axios.create({
+  baseURL: API_URL,
+  withCredentials: true,
+  validateStatus: () => true,
+});
 
 /** In-memory access token only — never persist to localStorage (XSS surface). Refresh cookie is HttpOnly. */
 let memoryAccessToken = null;
@@ -19,22 +28,35 @@ export function setAuthToken(token) {
   }
 }
 
+function headersToObject(headers) {
+  if (!headers) return {};
+  if (typeof Headers !== 'undefined' && headers instanceof Headers) {
+    const out = {};
+    headers.forEach((v, k) => {
+      out[k] = v;
+    });
+    return out;
+  }
+  return { ...headers };
+}
+
 let isRefreshing = false;
 let refreshPromise = null;
 
 export async function refreshAccessToken() {
   if (isRefreshing) return refreshPromise;
   isRefreshing = true;
-  refreshPromise = fetch(`${API_URL}/auth/refresh`, {
-    method: 'POST',
-    credentials: 'include',
-  })
-    .then(async (res) => {
-      if (!res.ok) {
+  refreshPromise = http
+    .post('/auth/refresh', null, {
+      headers: { 'X-Requested-With': 'XMLHttpRequest' },
+      responseType: 'json',
+    })
+    .then((res) => {
+      if (res.status < 200 || res.status >= 300) {
         setAuthToken(null);
         throw new Error('Session expired');
       }
-      const data = await res.json();
+      const data = res.data || {};
       setAuthToken(data.access_token);
       if (data.user?.role) localStorage.setItem('user_role', data.user.role);
       const fullName = `${data.user?.firstName || ''} ${data.user?.lastName || ''}`.trim();
@@ -55,21 +77,34 @@ export async function ensureSession() {
 }
 
 export async function api(path, init = {}) {
-  const headers = new Headers(init.headers);
+  const headers = headersToObject(init.headers);
   const access = authToken();
-  if (access) headers.set('Authorization', `Bearer ${access}`);
-  if (!headers.has('X-Requested-With')) headers.set('X-Requested-With', 'XMLHttpRequest');
-  if (init.body && !(init.body instanceof FormData) && !headers.has('Content-Type')) {
-    headers.set('Content-Type', 'application/json');
+  if (access) headers.Authorization = `Bearer ${access}`;
+  if (!headers['X-Requested-With'] && !headers['x-requested-with']) {
+    headers['X-Requested-With'] = 'XMLHttpRequest';
+  }
+  const body = init.body;
+  const isForm = typeof FormData !== 'undefined' && body instanceof FormData;
+  if (body && !isForm && !headers['Content-Type'] && !headers['content-type']) {
+    headers['Content-Type'] = 'application/json';
+  }
+
+  const method = String(init.method || 'GET').toLowerCase();
+
+  async function doRequest(hdrs) {
+    return http.request({
+      url: path,
+      method,
+      headers: hdrs,
+      data: body,
+      responseType: 'blob',
+      signal: init.signal,
+    });
   }
 
   let response;
   try {
-    response = await fetch(`${API_URL}${path}`, {
-      ...init,
-      headers,
-      credentials: 'include',
-    });
+    response = await doRequest(headers);
   } catch (networkErr) {
     const err = new Error(toUserFriendlyMessage(networkErr.message, 0));
     err.code = 'NETWORK_ERROR';
@@ -77,23 +112,21 @@ export async function api(path, init = {}) {
     throw err;
   }
 
-  // Automatically refresh short-lived token if expired and retry once
   if (response.status === 401 && path !== '/auth/login' && path !== '/auth/refresh') {
     try {
       const newToken = await refreshAccessToken();
-      headers.set('Authorization', `Bearer ${newToken}`);
-      response = await fetch(`${API_URL}${path}`, {
-        ...init,
-        headers,
-        credentials: 'include',
-      });
+      headers.Authorization = `Bearer ${newToken}`;
+      response = await doRequest(headers);
     } catch {
       // Refresh failed, proceed with error
     }
   }
 
-  if (!response.ok) {
-    const raw = await response.text();
+  const type = String(response.headers?.['content-type'] ?? '');
+  const blob = response.data instanceof Blob ? response.data : new Blob([response.data]);
+
+  if (response.status < 200 || response.status >= 300) {
+    const raw = await blob.text();
     let code = '';
     try {
       code = JSON.parse(raw)?.code || '';
@@ -115,11 +148,18 @@ export async function api(path, init = {}) {
     err.raw = raw;
     throw err;
   }
-  const type = response.headers.get('content-type') ?? '';
-  if (type.includes('pdf') || type.startsWith('image/') || type.includes('officedocument')) {
-    return await response.blob();
+  if (
+    type.includes('pdf') ||
+    type.startsWith('image/') ||
+    type.includes('officedocument') ||
+    type.includes('text/csv') ||
+    init.raw
+  ) {
+    return blob;
   }
-  return await response.json();
+  const text = await blob.text();
+  if (!text) return null;
+  return JSON.parse(text);
 }
 
 

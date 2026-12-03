@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { API_URL } from './api.js';
+import { api } from './api.js';
 import { DEFAULT_PAGES } from './legalDefaults.js';
 
 /**
@@ -12,8 +12,7 @@ export function useSitePage(pageId) {
 
   useEffect(() => {
     let cancelled = false;
-    fetch(`${API_URL}/public/site-settings`)
-      .then((res) => (res.ok ? res.json() : null))
+    api('/public/site-settings')
       .then((json) => {
         if (cancelled || !json?.pages?.[pageId]) return;
         setPage(json.pages[pageId]);

@@ -4,7 +4,7 @@ import Logo from './Logo';
 import Marquee from './Marquee';
 import PillSwap from './PillSwap';
 import { surfaces } from '../lib/surfaces';
-import { API_URL } from '../lib/api';
+import { api } from '../lib/api';
 
 function InstagramIcon({ className = 'h-4 w-4' }) {
   return (
@@ -143,11 +143,7 @@ export default function Footer() {
 
   useEffect(() => {
     let cancelled = false;
-    fetch(`${API_URL}/jobs/europe?page=1&limit=1&stats=1`)
-      .then((res) => {
-        if (!res.ok) throw new Error(`HTTP ${res.status}`);
-        return res.json();
-      })
+    api('/jobs/europe?page=1&limit=1&stats=1')
       .then((json) => {
         if (cancelled) return;
         if (json.byCountry && typeof json.byCountry === 'object') {
@@ -165,11 +161,7 @@ export default function Footer() {
 
   useEffect(() => {
     let cancelled = false;
-    fetch(`${API_URL}/public/site-settings`)
-      .then((res) => {
-        if (!res.ok) throw new Error(`HTTP ${res.status}`);
-        return res.json();
-      })
+    api('/public/site-settings')
       .then((json) => {
         if (cancelled) return;
         if (json?.social && typeof json.social === 'object') {

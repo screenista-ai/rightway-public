@@ -3,7 +3,7 @@ import Navbar from '../components/Navbar';
 import Footer from '../components/Footer';
 import AtsScorePanel from '../components/AtsScorePanel';
 import PillSwap from '../components/PillSwap';
-import { API_URL } from '../lib/api';
+import { api } from '../lib/api';
 import { surfaces } from '../lib/surfaces';
 import {
   classifyResumeText,
@@ -173,16 +173,11 @@ export default function AtsCheckerPage() {
   }
 
   async function runAiAnalyze(text, jd, fileName, docHtml, scanDate = new Date()) {
-    const res = await fetch(`${API_URL}/cv/ats-analyze`, {
+    const data = await api('/cv/ats-analyze', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ cvText: text, jobDescription: jd || '' }),
     });
-    const data = await res.json().catch(() => ({}));
-    if (!res.ok) {
-      throw new Error(data.message || 'AI analysis failed');
-    }
-    if (!data.analysis) {
+    if (!data?.analysis) {
       throw new Error('AI analysis returned no result.');
     }
     return {
@@ -220,21 +215,17 @@ export default function AtsCheckerPage() {
       } else {
         const fd = new FormData();
         fd.append('file', file);
-        const response = await fetch(`${API_URL}/cv/ats-check`, {
-          method: 'POST',
-          body: fd,
-        }).catch(() => null);
-
-        if (response && response.ok) {
-          const data = await response.json().catch(() => ({}));
-          extractedText = data.text || '';
-          docHtml = data.documentHtml || null;
-        } else if (response && !response.ok) {
-          const errData = await response.json().catch(() => ({}));
-          throw new Error(errData.message || 'Server rejected file.');
-        } else {
-          throw new Error('Unable to reach ATS parser service. Please try again.');
+        let data;
+        try {
+          data = await api('/cv/ats-check', { method: 'POST', body: fd });
+        } catch (err) {
+          if (err?.code === 'NETWORK_ERROR') {
+            throw new Error('Unable to reach ATS parser service. Please try again.');
+          }
+          throw new Error(err?.message || 'Server rejected file.');
         }
+        extractedText = data?.text || '';
+        docHtml = data?.documentHtml || null;
       }
 
       if (!extractedText || !extractedText.trim()) {

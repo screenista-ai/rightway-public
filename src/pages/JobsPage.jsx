@@ -5,7 +5,7 @@ import Footer from '../components/Footer';
 import Marquee from '../components/Marquee';
 import Reveal from '../components/Reveal';
 import { surfaces } from '../lib/surfaces';
-import { API_URL } from '../lib/api';
+import { api } from '../lib/api';
 import { isBlueCardEligible } from '../config/blueCard';
 import {
   Search,
@@ -171,14 +171,17 @@ export default function JobsPage() {
   // Check specific requested job for 410 expired status
   useEffect(() => {
     if (!requestedJobId) return;
-    fetch(`${API_URL}/jobs/${requestedJobId}`)
-      .then(async (res) => {
-        if (res.status === 410) {
-          const body = await res.json();
-          setExpiredNotice(body);
+    api(`/jobs/${requestedJobId}`)
+      .then(() => {})
+      .catch((err) => {
+        if (err?.status === 410 && err.raw) {
+          try {
+            setExpiredNotice(JSON.parse(err.raw));
+          } catch {
+            /* ignore */
+          }
         }
-      })
-      .catch(() => {});
+      });
   }, [requestedJobId]);
 
   // Server-side query
@@ -194,11 +197,7 @@ export default function JobsPage() {
     setLoading(true);
     setError('');
 
-    fetch(`${API_URL}/jobs/europe?${params}`)
-      .then((res) => {
-        if (!res.ok) throw new Error(`Server returned HTTP ${res.status}`);
-        return res.json();
-      })
+    api(`/jobs/europe?${params}`)
       .then((json) => {
         if (!cancelled) {
           setData(json);

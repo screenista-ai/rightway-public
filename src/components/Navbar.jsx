@@ -16,7 +16,7 @@ import {
 } from 'lucide-react';
 import Logo from './Logo';
 import { surfaces } from '../lib/surfaces';
-import { API_URL, api, ensureSession, setAuthToken } from '../lib/api';
+import { api, ensureSession, setAuthToken } from '../lib/api';
 import EnquiryModal from './EnquiryModal';
 import ThemeToggle from './ThemeToggle';
 
@@ -118,7 +118,7 @@ export default function Navbar() {
 
   function handleSignOut() {
     setAuthToken(null);
-    fetch(`${API_URL}/auth/logout`, { method: 'POST', credentials: 'include' }).catch(() => {});
+    api('/auth/logout', { method: 'POST' }).catch(() => {});
     localStorage.removeItem('user_role');
     localStorage.removeItem('user_name');
     setCandidateUser(null);
