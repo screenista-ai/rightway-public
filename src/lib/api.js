@@ -40,6 +40,16 @@ function headersToObject(headers) {
   return { ...headers };
 }
 
+function shouldSkipRefresh(path) {
+  return (
+    path === '/auth/login' ||
+    path === '/auth/refresh' ||
+    path === '/auth/mfa/verify-login' ||
+    path === '/auth/forgot-password' ||
+    path === '/auth/reset-password'
+  );
+}
+
 let isRefreshing = false;
 let refreshPromise = null;
 
@@ -112,7 +122,7 @@ export async function api(path, init = {}) {
     throw err;
   }
 
-  if (response.status === 401 && path !== '/auth/login' && path !== '/auth/refresh') {
+  if (response.status === 401 && !shouldSkipRefresh(path)) {
     try {
       const newToken = await refreshAccessToken();
       headers.Authorization = `Bearer ${newToken}`;
@@ -135,11 +145,19 @@ export async function api(path, init = {}) {
     }
     if (
       response.status === 401 &&
-      (code === 'SESSION_REVOKED' || code === 'SESSION_IDLE' || code === 'TOKEN_EXPIRED')
+      (code === 'SESSION_REVOKED' ||
+        code === 'SESSION_IDLE' ||
+        code === 'TOKEN_EXPIRED' ||
+        code === 'REFRESH_REUSE' ||
+        code === 'REFRESH_RACE')
     ) {
       setAuthToken(null);
       localStorage.removeItem('user_role');
       localStorage.removeItem('user_name');
+      const pathNow = typeof window !== 'undefined' ? window.location.pathname : '';
+      if (pathNow && !pathNow.startsWith('/login') && !pathNow.startsWith('/signup')) {
+        window.location.assign('/login');
+      }
     }
     const friendlyMessage = toUserFriendlyMessage(raw, response.status);
     const err = new Error(friendlyMessage);
@@ -189,6 +207,8 @@ export function toUserFriendlyMessage(raw, status = 0) {
     AUTH_USER_EXISTS: 'An account with this email already exists.',
     AUTH_RATE_LIMIT: 'Too many attempts. Please wait a few minutes before trying again.',
     SESSION_REVOKED: 'Your session has ended. Please sign in again.',
+    REFRESH_REUSE: 'Your session was revoked. Please sign in again.',
+    REFRESH_RACE: 'Your session was refreshed elsewhere. Please sign in again.',
     SESSION_IDLE: 'You were signed out due to inactivity. Please sign in again.',
     TOKEN_EXPIRED: 'Your session has expired. Please sign in again.',
     PAYLOAD_TOO_LARGE: 'File is too large. Please choose a smaller file.',
